@@ -51,7 +51,7 @@ def generate_comic(request: ComicRequest):
     )
 
     # 2️⃣ Extract scenes
-    scenes = extract_scenes(story)
+    scenes = extract_scenes(story, request.language)
 
     panels = []
 

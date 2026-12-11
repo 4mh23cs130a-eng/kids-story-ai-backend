@@ -1,14 +1,9 @@
-from huggingface_hub import InferenceClient
+import base64
 import os
 import uuid
-from google import genai
-from google.genai import types
-import uuid
-from pathlib import Path
 
+from app.services.cloudflare_service import run_cloudflare_model
 
-# Load token from environment variable
-HF_TOKEN = os.getenv("HF_TOKEN")
 
 def generate_pixel_image(scene_text, photo_url=None):
     if photo_url:
@@ -35,62 +30,36 @@ def generate_pixel_image(scene_text, photo_url=None):
         Scene: {scene_text}
         """
 
-    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-    response = client.models.generate_images(
-        model="imagen-3.0-generate-002",
-        prompt=prompt,
-        config=types.GenerateImagesConfig(number_of_images=1)
-    )
-
-    # Save image locally and return path
-    os.makedirs("app/static/images", exist_ok=True)
-    filename = f"{uuid.uuid4().hex}.png"
-    filepath = f"app/static/images/{filename}"
-
-    for image in response.generated_images:
-        with open(filepath, "wb") as f:
-            f.write(image.image.image_bytes)
-
-    return filename
+    return _generate_cloudflare_image(prompt)
 
 def generate_image(prompt: str):
-    """Generates an image using HuggingFace Inference API."""
-    client = InferenceClient(
-        provider="fal-ai",
-        api_key=HF_TOKEN,
-    )
-
-    image = client.text_to_image(
-        prompt,
-        model="stabilityai/stable-diffusion-xl-base-1.0",
-    )
-
-    os.makedirs("app/static/images", exist_ok=True)
-    filename = f"{uuid.uuid4().hex}.png"
-    filepath = f"app/static/images/{filename}"
-    
-    image.save(filepath)
-    return filename
+    """Generates an image using Cloudflare Workers AI."""
+    return _generate_cloudflare_image(prompt)
 
 def generate_image_from_scene(scene_text: str):
-    """Generates a comic panel image using HuggingFace Stable Diffusion."""
-    prompt = f"Cartoon comic strip panel for kids, bright colors, simple shapes, child-friendly, Scene: {scene_text}"
-
-    client = InferenceClient(
-        provider="fal-ai",
-        api_key=HF_TOKEN,
+    """Generates a comic panel image using Cloudflare Workers AI."""
+    prompt = (
+        "Create one colorful, child-friendly comic strip panel with simple shapes. "
+        f"Show this scene: {scene_text}"
     )
 
-    image = client.text_to_image(
-        prompt,
-        model="stabilityai/stable-diffusion-xl-base-1.0",
+    return _generate_cloudflare_image(prompt)
+
+
+def _generate_cloudflare_image(prompt: str) -> str:
+    result = run_cloudflare_model(
+        "@cf/black-forest-labs/flux-1-schnell",
+        {"prompt": prompt},
     )
+    image_data = result.get("image")
+    if not isinstance(image_data, str) or not image_data:
+        raise RuntimeError("Cloudflare Workers AI returned no comic image.")
 
     os.makedirs("app/static/images", exist_ok=True)
-    filename = f"{uuid.uuid4().hex}.png"
+    filename = f"{uuid.uuid4().hex}.jpg"
     filepath = f"app/static/images/{filename}"
-
-    image.save(filepath)
+    with open(filepath, "wb") as image_file:
+        image_file.write(base64.b64decode(image_data, validate=True))
     return filename
 
 
