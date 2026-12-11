@@ -21,6 +21,7 @@ fastapi==0.129.0
 filelock==3.24.3
 frozenlist==1.8.0
 fsspec==2026.2.0
+gTTS==2.5.4
 google-auth==2.48.0
 google-genai==1.64.0
 greenlet==3.3.2
@@ -62,8 +63,7 @@ SQLAlchemy==2.0.46
 starlette==0.52.1
 tenacity==9.1.4
 tqdm==4.67.3
-typer==0.24.0
-typer-slim==0.24.0
+typer-slim==0.15.1
 typing-inspection==0.4.2
 typing_extensions==4.15.0
 urllib3==2.6.3

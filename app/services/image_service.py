@@ -56,7 +56,7 @@ def generate_pixel_image(scene_text, photo_url=None):
 def generate_image(prompt: str):
     """Generates an image using HuggingFace Inference API."""
     client = InferenceClient(
-        provider="nscale",
+        provider="fal-ai",
         api_key=HF_TOKEN,
     )
 
@@ -77,7 +77,7 @@ def generate_image_from_scene(scene_text: str):
     prompt = f"Cartoon comic strip panel for kids, bright colors, simple shapes, child-friendly, Scene: {scene_text}"
 
     client = InferenceClient(
-        provider="nscale",
+        provider="fal-ai",
         api_key=HF_TOKEN,
     )
 
